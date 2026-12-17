@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>隔空投送 · AirDrop Web</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%23111'/%3E%3Ccircle cx='24' cy='24' r='3.2' fill='%23fff'/%3E%3Cpath d='M17.5 17.5a9.2 9.2 0 0 0 0 13M30.5 17.5a9.2 9.2 0 0 1 0 13' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M12.6 12.6a16.2 16.2 0 0 0 0 22.8M35.4 12.6a16.2 16.2 0 0 1 0 22.8' fill='none' stroke='%23fff' stroke-opacity='.5' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // 尽早应用已保存的界面风格，避免闪烁
+    try { document.documentElement.dataset.theme = localStorage.getItem('adw.theme') === 'min' ? 'min' : 'normal'; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="14" fill="#111"/>
+        <circle cx="24" cy="24" r="3.2" fill="#fff"/>
+        <path d="M17.5 17.5a9.2 9.2 0 0 0 0 13M30.5 17.5a9.2 9.2 0 0 1 0 13" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M12.6 12.6a16.2 16.2 0 0 0 0 22.8M35.4 12.6a16.2 16.2 0 0 1 0 22.8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">隔空投送</span>
+    </div>
+    <div class="top-right">
+      <button id="meBtn" class="me-tag" title="点击给自己的设备加备注（其他设备会看到）">
+        <span id="meAvatar">💻</span><span id="meName">…</span><span class="edit">✎</span>
+      </button>
+      <span id="netStatus" class="pill" data-tone="wait"><i class="dot"></i><span id="netStatusText">连接中…</span></span>
+      <button id="settingsBtn" class="icon-btn" title="设置" aria-label="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel devices-panel">
+      <div class="panel-head">
+        <h2>附近设备</h2>
+        <span id="peersCount" class="count">0</span>
+      </div>
+      <div id="peersList" class="peers"></div>
+      <div id="peersEmpty" class="empty">
+        <div class="radar"><i></i><i></i><i></i><span>📡</span></div>
+        <p>正在搜索附近设备…</p>
+        <p class="muted">在另一台设备打开同一网址即可</p>
+      </div>
+    </section>
+
+    <section class="panel send-panel">
+      <div class="panel-head">
+        <h2>发送到 <span id="targetName" class="target">未选择设备</span></h2>
+        <button id="callBtn" class="call-btn" type="button" title="和对方发起视频通话" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2.5"/>
+          </svg>
+          <span>视频通话</span>
+        </button>
+      </div>
+      <textarea id="textInput" rows="3" placeholder="输入文字…"></textarea>
+      <div class="pick-row">
+        <button class="pick" data-kind="image">🖼 照片</button>
+        <button class="pick" data-kind="video">🎬 视频</button>
+        <button class="pick" data-kind="file">📄 文件</button>
+      </div>
+      <div id="queue" class="queue"></div>
+      <button id="sendBtn" class="send-btn" disabled>发送</button>
+    </section>
+  </main>
+
+  <section class="panel transfers-panel">
+    <div class="panel-head">
+      <h2>传输</h2>
+    </div>
+    <div id="transfers" class="transfers"></div>
+    <div id="transfersEmpty" class="empty small"><p class="muted">暂无传输记录</p></div>
+  </section>
+
+  <!-- 接收请求弹窗 -->
+  <div id="requestModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="req-from">
+        <span class="req-avatar">📤</span>
+        <div>
+          <b id="reqFrom">对方</b>
+          <span>想发送以下内容给你</span>
+        </div>
+      </div>
+      <ul id="reqItems" class="req-items"></ul>
+      <div class="modal-actions">
+        <button id="rejectBtn" class="btn ghost">拒绝</button>
+        <button id="acceptBtn" class="btn primary">接收</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card settings-card">
+      <div class="settings-head">
+        <h3>设置</h3>
+        <button id="settingsClose" class="icon-btn small" title="关闭" aria-label="关闭">✕</button>
+      </div>
+      <div class="settings-label">界面风格</div>
+      <div class="theme-options">
+        <button class="theme-option" data-theme-opt="min" aria-pressed="false">
+          <span class="theme-preview min"><i></i><i></i><i></i></span>
+          <b>简约版</b>
+          <small>黑白极简，苹果原生风格</small>
+        </button>
+        <button class="theme-option" data-theme-opt="normal" aria-pressed="false">
+          <span class="theme-preview normal"><i></i><i></i><i></i></span>
+          <b>正常版</b>
+          <small>层次更丰富，带色彩与光效</small>
+        </button>
+      </div>
+      <div class="settings-label spaced">新消息提醒</div>
+      <button id="notifyBtn" class="notify-row" type="button">
+        <span class="notify-text">
+          <b>系统通知</b>
+          <small id="notifyState">切到别的网页或软件时弹出提醒</small>
+        </span>
+        <span id="notifySwitch" class="notify-switch" data-on="false"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 来电弹窗 -->
+  <div id="callModal" class="modal hidden">
+    <div class="modal-card call-card">
+      <div class="req-from">
+        <span class="req-avatar">📹</span>
+        <div>
+          <b id="callFrom">对方</b>
+          <span>邀请你视频通话</span>
+        </div>
+      </div>
+      <div class="modal-actions call-modal-actions">
+        <button id="callRejectBtn" class="btn ghost" type="button">拒绝</button>
+        <button id="callAcceptBtn" class="btn primary" type="button">接听</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通话界面 -->
+  <div id="callOverlay" class="call-overlay hidden">
+    <video id="remoteVideo" class="remote-video" autoplay playsinline></video>
+    <div id="callPlaceholder" class="call-placeholder">
+      <span>📹</span>
+      <p id="callPlaceholderText">正在呼叫…</p>
+    </div>
+    <video id="localVideo" class="local-video" autoplay playsinline muted></video>
+    <div id="callStatus" class="call-status">正在呼叫…</div>
+    <div class="call-controls">
+      <button id="micBtn" class="ctrl-btn" type="button" title="麦克风">🎙</button>
+      <button id="camBtn" class="ctrl-btn" type="button" title="摄像头">📷</button>
+      <button id="hangupBtn" class="ctrl-btn danger" type="button" title="挂断">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.956.956 0 0 1-.29-.7c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+  <input type="file" id="filePick" multiple hidden>
+  <div id="dropOverlay" class="drop-overlay hidden"><div>松开即可添加文件</div></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
